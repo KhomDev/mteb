@@ -1,8 +1,10 @@
 from __future__ import annotations
 
 import argparse
+import io
 import logging
 import os
+import sys
 import warnings
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -717,6 +719,10 @@ def build_cli() -> argparse.ArgumentParser:
 
 def main() -> None:
     """Main entry point for the MTEB CLI."""
+    if isinstance(sys.stdout, io.TextIOWrapper):
+        # before Python 3.15, piped output on Windows uses a legacy encoding without "₂" or "✓"
+        sys.stdout.reconfigure(encoding="utf-8")
+
     logging.basicConfig(
         level=logging.WARNING,
         format="%(message)s",

@@ -1,5 +1,6 @@
 """tests for the MTEB CLI"""
 
+import io
 import os
 import subprocess
 import sys
@@ -20,6 +21,7 @@ from mteb.cli.build_cli import (
     _mock_run,
     build_cli,
     evaluate,
+    main,
 )
 from mteb.cli.generate_model_card import generate_model_card
 
@@ -479,6 +481,20 @@ def test_mock_run_cli(tmp_path: Path):
         )
     finally:
         os.chdir(orig_cwd)
+
+
+def test_help_with_a_legacy_output_encoding(monkeypatch: pytest.MonkeyPatch):
+    """Piped output on Windows is cp1252, which cannot encode the "₂" in the help."""
+    output = io.BytesIO()
+    monkeypatch.setattr(sys, "stdout", io.TextIOWrapper(output, encoding="cp1252"))
+    monkeypatch.setattr(sys, "argv", ["mteb", "evaluate", "--help"])
+
+    with pytest.raises(SystemExit) as exc:
+        main()
+
+    assert exc.value.code == 0
+    sys.stdout.flush()
+    assert "CO₂" in output.getvalue().decode("utf-8")
 
 
 def test_cli_without_a_command_exits(capsys: pytest.CaptureFixture[str]):
